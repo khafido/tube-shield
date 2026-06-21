@@ -38,13 +38,6 @@ async function loadSettings() {
   return data
 }
 
-function resetSessionCounter() {
-  return chrome.storage.local.get({ counter: TS_DEFAULTS.counter }).then(({ counter }) => {
-    counter.session = 0
-    return chrome.storage.local.set({ counter })
-  })
-}
-
 function getCommentsRoot() {
   return document.querySelector("ytd-comments") || document.querySelector("#comments") || document.body
 }
@@ -92,8 +85,10 @@ function showToast(message, color) {
   }, 2500)
 }
 
-chrome.runtime.onMessage.addListener((message) => {
-  if (message.action === "keywordAdded") {
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.action === "getHiddenCount") {
+    sendResponse(document.querySelectorAll(`.${HIDDEN_CLASS}`).length)
+  } else if (message.action === "keywordAdded") {
     TSlog.debug("onMessage: keywordAdded '" + message.keyword + "'")
     showToast(`Blocked keyword added: "${message.keyword}"`, "#FF0000")
   } else if (message.action === "keywordExists") {
@@ -110,6 +105,9 @@ chrome.runtime.onMessage.addListener((message) => {
 function scanAndHide(root) {
   if (!enabled || triggers.length === 0) {
     TSlog.debug("scanAndHide: skipped (enabled=" + enabled + " triggers=" + triggers.length + ")")
+    if (triggers.length === 0) {
+      chrome.storage.local.set({ counter: 0 }).catch(() => {})
+    }
     return
   }
 
@@ -154,9 +152,8 @@ function scanAndHide(root) {
 
   TSlog.log("scanAndHide: total=" + comments.length + " hid=" + spamCount + " unhid=" + unhiddenCount + " skipped=" + skippedCount)
 
-  if (spamCount > 0) {
-    chrome.runtime.sendMessage({ action: "incrementCounter", count: spamCount }).catch(() => {})
-  }
+  const hiddenCount = document.querySelectorAll(`.${HIDDEN_CLASS}`).length
+  chrome.storage.local.set({ counter: hiddenCount }).catch(() => {})
 }
 
 function forceRescan() {
@@ -231,6 +228,7 @@ chrome.storage.onChanged.addListener(changes => {
       document.querySelectorAll(COMMENT_SEL).forEach(el => {
         delete el.dataset.tsChecked
       })
+      chrome.storage.local.set({ counter: 0 }).catch(() => {})
     } else {
       scanAndHide(getCommentsRoot())
     }
@@ -238,12 +236,18 @@ chrome.storage.onChanged.addListener(changes => {
   if (changes.blocklist) {
     blocklist = changes.blocklist.newValue
     updateTriggers()
-    TSlog.log("storage.onChanged: blocklist " + (changes.blocklist.oldValue ? changes.blocklist.oldValue.length : 0) + " → " + changes.blocklist.newValue.length + " items")
-    const root = getCommentsRoot()
-    root.querySelectorAll(COMMENT_SEL).forEach(el => {
-      delete el.dataset.tsChecked
-    })
-    scanAndHide(root)
+    const oldLen = changes.blocklist.oldValue ? changes.blocklist.oldValue.length : 0
+    const newLen = changes.blocklist.newValue.length
+    TSlog.log("storage.onChanged: blocklist " + oldLen + " → " + newLen + " items")
+    if (oldLen > newLen) {
+      forceRescan()
+    } else {
+      const root = getCommentsRoot()
+      root.querySelectorAll(COMMENT_SEL).forEach(el => {
+        delete el.dataset.tsChecked
+      })
+      scanAndHide(root)
+    }
   }
   if (changes.debug) {
     TSlog.log("storage.onChanged: debug " + changes.debug.oldValue + " → " + changes.debug.newValue)
@@ -251,7 +255,7 @@ chrome.storage.onChanged.addListener(changes => {
 })
 
 loadSettings().then(async () => {
-  await resetSessionCounter()
+  await chrome.storage.local.set({ counter: 0 })
   ready = true
   observeYouTube()
   scanAndHide(getCommentsRoot())

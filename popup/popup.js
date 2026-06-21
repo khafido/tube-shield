@@ -15,7 +15,7 @@ const el = {
 let blocklist = []
 let enabled = true
 let theme = "light"
-let counter = { session: 0, total: 0 }
+let counter = 0
 
 function applyTheme(value) {
   theme = value === "dark" ? "dark" : "light"
@@ -33,15 +33,25 @@ async function init() {
   el.masterToggle.checked = enabled
   updateCounter()
   renderList()
+
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (tab) {
+      const count = await chrome.tabs.sendMessage(tab.id, { action: "getHiddenCount" })
+      if (typeof count === "number") {
+        counter = count
+        updateCounter()
+      }
+    }
+  } catch (e) {
+    // Not on YouTube or content script not ready — use stored counter
+  }
+
   TSlog.log("init: enabled=" + enabled + " theme=" + theme + " blocklist=" + blocklist.length + " debug=" + TSlog.isDebug())
 }
 
 function updateCounter() {
-  if (counter.session === 0 && counter.total === 0) {
-    el.counter.textContent = "0 blocked"
-  } else {
-    el.counter.textContent = `${counter.session} / ${counter.total} blocked`
-  }
+  el.counter.textContent = counter === 0 ? "0 blocked" : `${counter} blocked`
 }
 
 function renderList() {
@@ -120,9 +130,9 @@ async function addKeyword() {
 async function restoreDefaults() {
   const { blocklist: fresh } = await chrome.storage.local.get({ blocklist: TS_DEFAULTS.blocklist })
   const merged = [...new Set([...TS_DEFAULTS.blocklist, ...fresh])]
-  await chrome.storage.local.set({ blocklist: merged, counter: { session: 0, total: 0 } })
+  await chrome.storage.local.set({ blocklist: merged, counter: 0 })
   blocklist = merged
-  counter = { session: 0, total: 0 }
+  counter = 0
   updateCounter()
   renderList()
   TSlog.log("restoreDefaults: merged " + fresh.length + " → " + merged.length + " keywords, reset counters")

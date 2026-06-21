@@ -12,36 +12,8 @@ chrome.runtime.onInstalled.addListener(async () => {
   }
 })
 
-let pendingCount = 0
-let writing = false
-
-async function flushCounter() {
-  if (writing || pendingCount === 0) return
-  writing = true
-  const add = pendingCount
-  pendingCount = 0
-  const { counter } = await chrome.storage.local.get({ counter: TS_DEFAULTS.counter })
-  counter.session += add
-  counter.total += add
-  await chrome.storage.local.set({ counter })
-  writing = false
-  TSlog.log("flushCounter: wrote +" + add + " → session=" + counter.session + " total=" + counter.total)
-  if (pendingCount > 0) flushCounter()
-}
-
 chrome.runtime.onMessage.addListener((message) => {
-  if (message.action === "incrementCounter") {
-    const count = message.count
-    if (typeof count === "number" && count > 0 && Number.isFinite(count)) {
-      TSlog.debug("onMessage: incrementCounter count=" + count)
-      pendingCount += count
-      flushCounter()
-    } else {
-      TSlog.warn("onMessage: invalid incrementCounter payload", message)
-    }
-  } else {
-    TSlog.debug("onMessage: unknown action '" + message.action + "'")
-  }
+  TSlog.debug("onMessage: unknown action '" + message.action + "'")
 })
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
