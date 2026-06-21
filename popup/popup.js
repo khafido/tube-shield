@@ -104,27 +104,36 @@ async function removeKeyword(keyword, badge) {
 }
 
 async function addKeyword() {
-  const value = el.keywordInput.value.trim()
-  if (!value) {
+  const raw = el.keywordInput.value.trim()
+  if (!raw) {
     TSlog.debug("addKeyword: rejected (empty)")
     return
   }
-  if (value.length > TS_MAX_KEYWORD_LENGTH) {
-    TSlog.debug("addKeyword: rejected (too long)")
-    return
+
+  const keywords = raw.split(",").map(k => k.trim()).filter(k => k.length > 0)
+  const added = []
+
+  for (let i = 0; i < keywords.length; i++) {
+    const keyword = keywords[i]
+    if (keyword.length > TS_MAX_KEYWORD_LENGTH) {
+      TSlog.debug("addKeyword: rejected (too long) '" + keyword + "'")
+      continue
+    }
+    const normalized = normalizeText(keyword)
+    if (blocklist.some(k => normalizeText(k) === normalized)) {
+      TSlog.log("addKeyword: rejected (duplicate) '" + keyword + "'")
+      continue
+    }
+    blocklist.push(keyword)
+    added.push(keyword)
   }
 
-  const normalized = normalizeText(value)
-  if (blocklist.some(k => normalizeText(k) === normalized)) {
-    TSlog.log("addKeyword: rejected (duplicate) '" + value + "'")
-    return
+  if (added.length > 0) {
+    await chrome.storage.local.set({ blocklist })
+    el.keywordInput.value = ""
+    renderList()
+    TSlog.log("addKeyword: added " + added.length + " keyword(s) (blocklist size=" + blocklist.length + ")")
   }
-
-  blocklist.push(value)
-  await chrome.storage.local.set({ blocklist })
-  el.keywordInput.value = ""
-  renderList()
-  TSlog.log("addKeyword: added '" + value + "' (blocklist size=" + blocklist.length + ")")
 }
 
 async function restoreDefaults() {

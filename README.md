@@ -6,9 +6,9 @@ A Chrome extension that blocks YouTube spam comments in real-time using a custom
 
 - **Real-time comment filtering** — A `MutationObserver` watches for new comments and hides any containing blocked keywords the moment they render.
 - **Unicode-aware matching** — Normalizes Mathematical Alphanumeric Symbols (bold, italic, script, fraktur, sans-serif, monospace), fullwidth characters, and combining diacritics to plain ASCII so obfuscated spam like `𝙋𝙐𝙇𝘼𝙐777` or `Ｈ Ｏ ＫＩ 7 7 7` gets caught.
-- **Custom keyword blocklist** — Add or remove keywords from the popup. Changes propagate instantly to all open YouTube tabs via `chrome.storage.onChanged`.
+- **Custom keyword blocklist** — Add or remove keywords from the popup. Enter multiple keywords separated by commas (e.g. `spam, scam, bot`). Changes propagate instantly to all open YouTube tabs via `chrome.storage.onChanged`.
 - **Right-click to block** — Select any text on YouTube, right-click, and choose "Block ... on YouTube" to add it to the blocklist. A toast confirms the addition.
-- **Block counter** — Tracks how many spam comments were blocked this session and in total, displayed in the popup header.
+- **Block counter** — Displays the number of currently hidden spam comments on the active YouTube tab, updated in real-time as comments are filtered or keywords change.
 - **Light / Dark theme** — Toggle between light (default) and dark themes. Preference persists across sessions.
 - **Refresh button** — Force a full re-scan of the comments section if anything was missed.
 - **Restore defaults** — One-click merge of the default spam keywords back into your blocklist (preserves custom additions).
@@ -29,10 +29,10 @@ A Chrome extension that blocks YouTube spam comments in real-time using a custom
 1. Visit any YouTube video page.
 2. Spam comments matching the blocklist are hidden automatically.
 3. Click the TubeShield icon to:
-   - Add custom keywords via the input bar.
+   - Add custom keywords (single or comma-separated) via the input bar.
    - Remove a keyword by clicking the **x** on its badge.
    - Toggle the master switch to pause/resume filtering.
-   - View the session/total block counter.
+   - View the block counter showing currently hidden comments.
 4. Right-click selected text on YouTube to block it via the context menu.
 
 ## How It Works
@@ -52,7 +52,7 @@ tube-shield/
 ├── content/
 │   └── content.js             # MutationObserver + DOM filtering + toast
 ├── background/
-│   └── background.js          # Service worker, context menu, counter queue
+│   └── background.js          # Service worker, context menu
 └── shared/
     ├── defaults.js            # TS_DEFAULTS + TS_MAX_KEYWORD_LENGTH
     ├── normalizer.js          # Unicode to ASCII normalization
@@ -64,8 +64,8 @@ tube-shield/
 | Component | Responsibility |
 |---|---|
 | **content.js** | Observes `ytd-comment-thread-renderer` / `ytd-comment-renderer` with a `MutationObserver`. Normalizes each comment's text and checks it against the trigger list. Hides matches via a `ts-hidden` CSS class. Caches normalized text in a `WeakMap` to avoid re-processing. Debounces scans with `requestAnimationFrame`. Shows toast notifications on keyword additions. |
-| **popup.js** | Loads and saves the blocklist, enabled flag, theme, and counter from `chrome.storage.local`. Renders keyword badges with delete buttons. Wires the master toggle, theme toggle, refresh button, restore-defaults button, and the hidden debug toggle. |
-| **background.js** | Writes defaults on install. Batches counter increments via a write queue to prevent races. Creates the context menu item and handles keyword additions with duplicate detection and toast feedback. |
+| **popup.js** | Loads and saves the blocklist, enabled flag, theme, and counter from `chrome.storage.local`. Renders keyword badges with delete buttons. Wires the master toggle, theme toggle, refresh button, restore-defaults button, and the hidden debug toggle. Supports comma-separated keyword input with per-keyword validation and duplicate detection. |
+| **background.js** | Writes defaults on install. Creates the context menu item and handles keyword additions with duplicate detection and toast feedback. |
 | **defaults.js** | Single source of truth for `TS_DEFAULTS` (enabled, theme, debug, blocklist, counter) and `TS_MAX_KEYWORD_LENGTH`. |
 | **normalizer.js** | Maps Mathematical Alphanumeric Symbols (bold, italic, script, fraktur, sans-serif, monospace, digits) and fullwidth characters to plain ASCII via NFKC normalization plus codepoint remapping. O(n) string building. |
 | **logger.js** | Shared `TSlog` module with `log/warn/error` (always on) and `debug` (gated by the `debug` storage flag). Color-coded per context: red for background, blue for content, green for popup. Live-syncs the debug flag via `storage.onChanged`. |
@@ -78,7 +78,7 @@ tube-shield/
   "theme": "light",
   "debug": false,
   "blocklist": ["MAXWIN", "max win", "maxwin", "..."],
-  "counter": { "session": 0, "total": 0 }
+  "counter": 0
 }
 ```
 
@@ -88,7 +88,7 @@ tube-shield/
 2. The normalized text is checked for substring matches against the normalized trigger list.
 3. Matching comments get the `ts-hidden` class (`display: none !important`).
 4. The `WeakMap` cache skips re-checking comments whose text hasn't changed.
-5. The session/total counter increments in the background service worker via a batched write queue.
+5. The content script counts all currently hidden comments and writes the count to `chrome.storage.local`, keeping the popup counter accurate in real-time.
 
 ## Debugging
 
