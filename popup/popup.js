@@ -55,7 +55,10 @@ function renderList() {
     return
   }
 
-  blocklist.forEach(keyword => {
+  const sorted = [...blocklist].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: "base" })
+  )
+  sorted.forEach(keyword => {
     const badge = document.createElement("span")
     badge.className = "keyword-badge"
 
@@ -117,10 +120,12 @@ async function addKeyword() {
 async function restoreDefaults() {
   const { blocklist: fresh } = await chrome.storage.local.get({ blocklist: TS_DEFAULTS.blocklist })
   const merged = [...new Set([...TS_DEFAULTS.blocklist, ...fresh])]
-  await chrome.storage.local.set({ blocklist: merged })
+  await chrome.storage.local.set({ blocklist: merged, counter: { session: 0, total: 0 } })
   blocklist = merged
+  counter = { session: 0, total: 0 }
+  updateCounter()
   renderList()
-  TSlog.log("restoreDefaults: merged " + fresh.length + " → " + merged.length + " keywords")
+  TSlog.log("restoreDefaults: merged " + fresh.length + " → " + merged.length + " keywords, reset counters")
 }
 
 async function refreshComments() {

@@ -4,9 +4,6 @@
     theme: "light",
     debug: false,
     blocklist: [
-      "MAXWIN",
-      "max win",
-      "maxwin",
       "𝙋𝙐𝙇𝘼𝙪777",
       "B A N T E N G H O K I",
       "P͟U͟L͟A͟U͟777",
