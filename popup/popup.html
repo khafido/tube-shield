@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+  <header class="header">
+    <div class="header-row">
+      <div class="logo-wrapper">
+        <span class="logo-icon">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M4 3v8l6-4-6-4z" fill="white" />
+          </svg>
+        </span>
+        <h1 class="logo">TubeShield</h1>
+      </div>
+      <div class="header-right">
+        <span class="counter-badge" id="counter">0 blocked</span>
+        <label class="toggle">
+          <input type="checkbox" id="masterToggle" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="input-bar">
+      <input type="text" id="keywordInput" placeholder="Add keyword..." autocomplete="off" maxlength="100">
+      <button id="addBtn" class="add-btn" aria-label="Add keyword">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="list-container" id="listContainer">
+      <div class="empty-state" id="emptyState">No blocked keywords yet.</div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-actions">
+      <button id="refreshBtn" class="footer-btn" aria-label="Refresh comments">Refresh</button>
+      <button id="restoreBtn" class="footer-btn" aria-label="Restore default keywords">Restore defaults</button>
+      <button id="themeBtn" class="theme-btn" aria-label="Toggle theme">
+        <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </button>
+    </div>
+    <span class="footer-info">
+      <span class="version" id="versionLabel">v1.0.0</span>
+      <span class="divider">·</span>
+      <span class="credits">TubeShield</span>
+    </span>
+  </footer>
+
+  <script src="../shared/defaults.js"></script>
+  <script src="../shared/normalizer.js"></script>
+  <script src="../shared/logger.js"></script>
+  <script src="popup.js"></script>
+</body>
+
+</html>
